@@ -448,62 +448,6 @@ if os.path.exists(csv_path):
         selected_recordings = st.multiselect(
             "Select recordings to compare",
             comparison_data["experiment_label"].tolist(),
-            default=comparison_data["experiment_label"].tail(2).tolist(),
-            key="recording_comparison_selector"
-        )
-    
-
-        selected_data = comparison_data[
-            comparison_data["experiment_label"].isin(selected_recordings)
-        ]
-
-        if not selected_data.empty:
-
-            st.subheader("Audio Feature Comparison")
-
-            feature_columns = [
-                "rms",
-                "peak_amplitude",
-                "low_band_energy",
-                "mid_band_energy",
-                "ultrasonic_band_energy"
-            ]
-
-            available_features = [
-                feature for feature in feature_columns
-                if feature in selected_data.columns
-            ]
-
-            st.dataframe(
-                selected_data[
-                    ["experiment_label"] + available_features
-                ],
-                use_container_width=True,
-                hide_index=True
-            )
-# ---------------------------------
-# RECORDING COMPARISON
-# ---------------------------------
-
-st.divider()
-
-st.header("🔬 Compare Plant Recordings")
-
-if os.path.exists(csv_path):
-
-    comparison_data = pd.read_csv(csv_path)
-
-    if len(comparison_data) >= 2:
-
-        comparison_data["experiment_label"] = (
-            comparison_data["date_time"].astype(str)
-            + " - "
-            + comparison_data["plant_name"].astype(str)
-        )
-
-        selected_recordings = st.multiselect(
-            "Select recordings to compare",
-            comparison_data["experiment_label"].tolist(),
             default=comparison_data["experiment_label"].tail(2).tolist()
         )
 
@@ -561,3 +505,36 @@ if os.path.exists(csv_path):
 
 else:
     st.info("No experiment dataset available.")
+
+
+# ---------------------------------
+# SECTION 7: OUR TEAM
+# ---------------------------------
+
+st.divider()
+
+st.header("👥 Meet Our Team – Hack Buddies")
+
+st.write(
+    "The team behind PlantWhisper, working together "
+    "to explore AI-powered plant monitoring."
+)
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.subheader("Sri Sangeeth V S")
+    st.write("Team Lead")
+    st.caption("Project Integration & Dashboard Development")
+
+with col2:
+    st.subheader("Tharun K R")
+    st.write("Team Member 1 ")
+    st.caption("Audio Processing & Testing")
+
+with col3:
+    st.subheader("Shree Vishnu P")
+    st.write("Team Member")
+    st.caption("ML Model Testing & Research")
+
+st.info("Hack Buddies | PlantWhisper Project")
