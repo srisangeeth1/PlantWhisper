@@ -330,7 +330,52 @@ if st.button(
 # ---------------------------------
 
 st.divider()
+# ---------------------------------
+# EXPERIMENT HISTORY
+# ---------------------------------
 
+st.divider()
+
+st.header("📅 Plant Experiment History")
+
+csv_path = "data/plant_experiments.csv"
+
+if os.path.exists(csv_path):
+
+    history = pd.read_csv(csv_path)
+
+    if not history.empty:
+
+        history = history.sort_values(
+            by="date_time",
+            ascending=False
+        )
+
+        st.subheader("Previous Recording Experiments")
+
+        st.dataframe(
+            history[
+                [
+                    "date_time",
+                    "plant_name",
+                    "condition",
+                    "distance",
+                    "filename"
+                ]
+            ],
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.success(
+            f"You have completed {len(history)} recording experiments."
+        )
+
+    else:
+        st.info("No experiment history available.")
+
+else:
+    st.info("Save your first experiment to create history.")
 st.header("5. Plant Experiment Dataset")
 
 csv_path = "data/plant_experiments.csv"
@@ -380,63 +425,139 @@ else:
 # ---------------------------------
 
 st.divider()
+# ---------------------------------
+# RECORDING COMPARISON
+# ---------------------------------
 
-st.header("6. PlantWhisper Analytics")
+st.divider()
+
+st.header("🔬 Compare Plant Recordings")
 
 if os.path.exists(csv_path):
 
-    dataset = pd.read_csv(csv_path)
+    comparison_data = pd.read_csv(csv_path)
 
-    st.subheader("Plant Condition Distribution")
+    if len(comparison_data) >= 2:
 
-    condition_counts = dataset["condition"].value_counts()
+        comparison_data["experiment_label"] = (
+            comparison_data["date_time"].astype(str)
+            + " - "
+            + comparison_data["plant_name"].astype(str)
+        )
 
-    st.bar_chart(condition_counts)
+        selected_recordings = st.multiselect(
+            "Select recordings to compare",
+            comparison_data["experiment_label"].tolist(),
+            default=comparison_data["experiment_label"].tail(2).tolist(),
+            key="recording_comparison_selector"
+        )
+    
 
-    st.subheader("Recording Statistics")
+        selected_data = comparison_data[
+            comparison_data["experiment_label"].isin(selected_recordings)
+        ]
 
-    col1, col2 = st.columns(2)
+        if not selected_data.empty:
 
-    col1.metric(
-        "Total Experiments",
-        len(dataset)
-    )
+            st.subheader("Audio Feature Comparison")
 
-    average_duration = pd.to_numeric(
-        dataset["duration"],
-        errors="coerce"
-    ).mean()
+            feature_columns = [
+                "rms",
+                "peak_amplitude",
+                "low_band_energy",
+                "mid_band_energy",
+                "ultrasonic_band_energy"
+            ]
 
-    col2.metric(
-        "Average Recording Duration",
-        f"{average_duration:.2f} seconds"
-    )
+            available_features = [
+                feature for feature in feature_columns
+                if feature in selected_data.columns
+            ]
+
+            st.dataframe(
+                selected_data[
+                    ["experiment_label"] + available_features
+                ],
+                use_container_width=True,
+                hide_index=True
+            )
+# ---------------------------------
+# RECORDING COMPARISON
+# ---------------------------------
+
+st.divider()
+
+st.header("🔬 Compare Plant Recordings")
+
+if os.path.exists(csv_path):
+
+    comparison_data = pd.read_csv(csv_path)
+
+    if len(comparison_data) >= 2:
+
+        comparison_data["experiment_label"] = (
+            comparison_data["date_time"].astype(str)
+            + " - "
+            + comparison_data["plant_name"].astype(str)
+        )
+
+        selected_recordings = st.multiselect(
+            "Select recordings to compare",
+            comparison_data["experiment_label"].tolist(),
+            default=comparison_data["experiment_label"].tail(2).tolist()
+        )
+
+        selected_data = comparison_data[
+            comparison_data["experiment_label"].isin(selected_recordings)
+        ]
+
+        if not selected_data.empty:
+
+            st.subheader("Audio Feature Comparison")
+
+            feature_columns = [
+                "rms",
+                "peak_amplitude",
+                "low_band_energy",
+                "mid_band_energy",
+                "ultrasonic_band_energy"
+            ]
+
+            available_features = [
+                feature for feature in feature_columns
+                if feature in selected_data.columns
+            ]
+
+            st.dataframe(
+                selected_data[
+                    ["experiment_label"] + available_features
+                ],
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.subheader("📊 Visual Feature Comparison")
+
+            chart_data = selected_data.set_index("experiment_label")[
+                available_features
+            ]
+
+            st.bar_chart(chart_data)
+
+            st.subheader("📈 RMS Level Comparison")
+
+            if "rms" in available_features:
+                st.line_chart(
+                    selected_data.set_index("experiment_label")[["rms"]]
+                )
+
+            st.caption(
+                "These measurements compare recordings only. "
+                "They do not confirm plant stress or health."
+            )
+
+    else:
+        st.info("Save at least two experiments to compare recordings.")
 
 else:
-
-    st.info("Save an experiment to view analytics.")
-
-    
-    float(np.max(np.abs(audio))) if len(audio) else 0
-    rms = float(np.sqrt(np.mean(audio ** 2))) if len(audio) else 0
-    duration = len(audio) / sample_rate
-
-    quality = []
-
-    if rms < 0.001:
-        quality.append("Recording is very quiet.")
-    elif rms < 0.01:
-        quality.append("Recording has a low audio level.")
-    else:
-        quality.append("Audio level looks acceptable.")
-
-    if peak >= 0.99:
-        quality.append("Warning: Possible audio clipping.")
-    else:
-        quality.append("No obvious clipping detected.")
-
-    if duration < 5:
-        quality.append("Recording is short. Try recording for at least 5 seconds.")
-    else:
-        st.info(" Save an experiment to view analytics.")
-        
+    st.info("No experiment dataset available.")
