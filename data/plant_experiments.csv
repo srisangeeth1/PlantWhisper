@@ -1,0 +1,2 @@
+date_time,plant_name,condition,distance,filename,sample_rate,duration,rms,peak_amplitude,low_band_energy,mid_band_energy,ultrasonic_band_energy
+2026-11-28 15:04:43,Unknown Plant,Healthy,5–6 cm,plant_recording.wav,44100,16.021337868480725,0.00962041225284338,0.0423583984375,2.8383735752868233e-06,7.622054987166393e-09,1.1265600540107112e-13
