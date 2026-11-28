@@ -538,3 +538,61 @@ with col3:
     st.caption("ML Model Testing & Research")
 
 st.info("Hack Buddies | PlantWhisper Project")
+
+# ---------------------------------
+# SECTION 8: PROJECT OVERVIEW
+# ---------------------------------
+
+st.divider()
+
+st.header("🌱 About PlantWhisper")
+
+st.write(
+    "PlantWhisper is an experimental AI-powered plant "
+    "monitoring project that explores the use of acoustic "
+    "signals to study possible plant stress."
+)
+
+st.subheader("🎯 Project Objective")
+
+st.write(
+    "To explore how audio signal processing and machine "
+    "learning can help researchers investigate changes "
+    "in plant acoustic emissions."
+)
+
+st.subheader("⚙️ How PlantWhisper Works")
+
+st.write("""
+1. Record audio near a plant.
+2. Upload the audio recording.
+3. Extract audio features using signal processing.
+4. Analyze the extracted features using a demo ML model.
+5. Display experimental results on the dashboard.
+""")
+
+st.subheader("💻 Technologies Used")
+
+st.write(
+    "Python | Streamlit | NumPy | SciPy | Pandas | "
+    "Scikit-learn | SoundFile"
+)
+
+st.subheader("🔬 Current Prototype Status")
+
+st.warning(
+    "PlantWhisper is currently an experimental software prototype. "
+    "Its model uses synthetic demonstration data and has not been "
+    "validated for real-world plant stress detection. "
+    "Ordinary phone recordings cannot establish ultrasonic "
+    "plant activity."
+)
+
+st.subheader("🚀 Future Improvements")
+
+st.write("""
+- Collect real plant audio datasets.
+- Investigate suitable ultrasonic recording hardware.
+- Train and validate machine learning models using real data.
+- Improve plant monitoring and alert capabilities.
+""")
