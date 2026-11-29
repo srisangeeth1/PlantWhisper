@@ -9,8 +9,9 @@ import numpy as np
 
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
+        
 
 FEATURE_NAMES = [
     "rms",
@@ -104,6 +105,14 @@ class PlantStressDetector:
             y_test,
             y_pred,
             output_dict=True
+        )
+
+
+
+        self.confusion_matrix = confusion_matrix(
+            y_test,
+            y_pred,
+            labels=self.model.classes_
         )
 
         self.is_trained = True

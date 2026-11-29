@@ -175,7 +175,8 @@ selected_page = st.sidebar.radio(
         "📁 Experiment History",
         "📊 Analytics",
         "👥 Our Team",
-        "ℹ️ About"
+        "ℹ️ About",
+        "🤖 ML Model Performance"
     ],
     key="main_navigation"
 )
@@ -440,6 +441,49 @@ if selected_page != "🏠 Dashboard":
             class_report.round(3),
             use_container_width=True
         )
+        st.subheader("🎯 Confusion Matrix")
+
+        matrix = detector.confusion_matrix
+        class_names = [
+            name.replace("_", " ").title()
+            for name in detector.model.classes_
+]
+
+        fig, ax = plt.subplots(figsize=(7, 5))
+
+        ax.imshow(matrix, cmap="Greens")
+
+        ax.set_xticks(range(len(class_names)))
+        ax.set_yticks(range(len(class_names)))
+
+        ax.set_xticklabels(class_names, rotation=20)
+        ax.set_yticklabels(class_names)
+
+        ax.set_xlabel("Predicted Class")
+        ax.set_ylabel("Actual Class")
+        ax.set_title("Demo Model Confusion Matrix")
+
+        for i in range(len(class_names)):
+            for j in range(len(class_names)):
+                ax.text(j, i, matrix[i, j],
+                        ha="center", va="center")
+
+        st.pyplot(fig)
+
+        plt.close(fig)
+                confusion_df = pd.DataFrame(
+            matrix,
+            index=class_names,
+            columns=class_names
+        )
+
+        st.download_button(
+            "📥 Download Confusion Matrix CSV",
+            data=confusion_df.to_csv(),
+            file_name="plantwhisper_confusion_matrix.csv",
+            mime="text/csv"
+        )
+
         st.subheader("📈 Model Performance Comparison")
 
         performance_data = pd.DataFrame({
