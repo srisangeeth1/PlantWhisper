@@ -471,7 +471,7 @@ if selected_page != "🏠 Dashboard":
         st.pyplot(fig)
 
         plt.close(fig)
-                confusion_df = pd.DataFrame(
+        confusion_df = pd.DataFrame(
             matrix,
             index=class_names,
             columns=class_names
