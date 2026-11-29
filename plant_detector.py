@@ -33,6 +33,7 @@ class PlantStressDetector:
 
         self.is_trained = False
         self.accuracy = 0.0
+        self.confusion_matrix = None
         self.classification_report = {}
 
     def train_demo_model(self):
@@ -106,8 +107,6 @@ class PlantStressDetector:
             y_pred,
             output_dict=True
         )
-
-
 
         self.confusion_matrix = confusion_matrix(
             y_test,

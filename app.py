@@ -483,44 +483,109 @@ if selected_page != "🏠 Dashboard":
             file_name="plantwhisper_confusion_matrix.csv",
             mime="text/csv"
         )
-
-        st.subheader("📈 Model Performance Comparison")
-
-        performance_data = pd.DataFrame({
-            "Metric": ["Precision", "Recall", "F1-Score"],
-            "Score": [
-                macro["precision"],
-                macro["recall"],
-                macro["f1-score"]
-            ]
-        })
-
-        st.bar_chart(
-            performance_data.set_index("Metric")
-        )
         st.divider()
 
-        st.subheader("⚙️ Model Information")
+        st.subheader("🧪 Interactive ML Prediction Testing")
 
-        info1, info2, info3 = st.columns(3)
+        st.write("Enter audio feature values to test the demo model.")
 
-        info1.metric("Algorithm", "Random Forest")
-        info2.metric("Estimators", "100")
-        info3.metric("Training Samples", "240")
-
-        st.info(
-            "The model is trained using synthetic demonstration "
-            "data with three classes: Normal, Possible Drought "
-            "Stress and Possible Plant Damage."
+        test_rms = st.number_input(
+            "RMS",
+            min_value=0.0,
+            value=0.03,
+            format="%.5f"
         )
 
+        test_peak = st.number_input(
+            "Peak Amplitude",
+            min_value=0.0,
+            value=0.10,
+            format="%.5f"
+        )
 
-    else:
+        test_low = st.number_input(
+            "Low Band Energy",
+            min_value=0.0,
+            value=0.75,
+            format="%.5f"
+        )
 
-        st.info("This page is under development.")
+        test_mid = st.number_input(
+            "Mid Band Energy",
+            min_value=0.0,
+            value=0.20,
+            format="%.5f"
+        )
+
+        test_ultrasonic = st.number_input(
+            "Ultrasonic Band Energy",
+            min_value=0.0,
+            value=0.05,
+            format="%.5f"
+        )
+
+        if st.button("🚀 Run ML Prediction"):
+
+            test_features = {
+                "rms": test_rms,
+                "peak_amplitude": test_peak,
+                "low_band_energy": test_low,
+                "mid_band_energy": test_mid,
+                "ultrasonic_band_energy": test_ultrasonic
+            }
+
+            prediction_result = detector.predict(test_features)
+
+            st.session_state["manual_prediction"] = prediction_result
 
 
-    st.stop()
+        if "manual_prediction" in st.session_state:
+
+            result = st.session_state["manual_prediction"]
+
+            st.subheader("🔍 Prediction Result")
+
+            st.metric(
+                "Predicted Class",
+                result["prediction"].replace("_", " ").title()
+            )
+
+            st.metric(
+                "Prediction Confidence",
+                f"{result['confidence'] * 100:.2f}%"
+            )
+
+            st.warning(
+                "Experimental prediction using synthetic demo training data. "
+                "This result does not diagnose actual plant health."
+            )
+
+            prediction_report = f"""
+PLANTWHISPER - ML PREDICTION REPORT
+
+Predicted Class: {result['prediction']}
+Confidence: {result['confidence'] * 100:.2f}%
+
+INPUT AUDIO FEATURES
+
+RMS: {test_rms}
+Peak Amplitude: {test_peak}
+Low Band Energy: {test_low}
+Mid Band Energy: {test_mid}
+Ultrasonic Band Energy: {test_ultrasonic}
+
+NOTE:
+This is an experimental prediction from a model
+trained on synthetic demonstration data.
+It does not diagnose actual plant health.
+"""
+
+            st.download_button(
+                "📥 Download Prediction Report",
+                data=prediction_report,
+                file_name="plantwhisper_prediction_report.txt",
+                mime="text/plain"
+            )
     # ---------------------------------
 # DASHBOARD OVERVIEW
 # ---------------------------------
@@ -613,7 +678,7 @@ if os.path.exists(activity_file):
 else:
     st.caption("No recordings have been saved yet.")
 
- 
+
 # Plant Condition Overview
 
 st.subheader("🌿 Plant Condition Overview")
@@ -1336,7 +1401,7 @@ if os.path.exists(dashboard_file):
             use_container_width=True,
             hide_index=True
         )
-        
+
     else:
         st.info("No recordings available yet.")
 
@@ -1747,9 +1812,9 @@ if uploaded_file is not None:
                     "Spectral Flatness",
                     "Crest Factor",
                     "Maximum Amplitude",
-                    "Audio Quality Score" 
+                    "Audio Quality Score"
                 ],
-                "Value": [ 
+                "Value": [
                     dominant_frequency,
                     spectral_centroid,
                     zero_crossing_rate,
@@ -2425,4 +2490,3 @@ st.markdown("""
     </p>
 </div>
 """, unsafe_allow_html=True)
-

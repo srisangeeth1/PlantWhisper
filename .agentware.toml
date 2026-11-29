@@ -1,0 +1,4 @@
+track = "Open Track"
+name = "PlantWhisper"
+team = "HackBuddies"
+pitch = "An autonomous plant audio monitoring agent that validates incoming recordings, extracts audio features, runs an experimental ML model, and generates reports with safety checks and audit logs."
