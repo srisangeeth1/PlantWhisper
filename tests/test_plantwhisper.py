@@ -72,8 +72,8 @@ def test_agent_monitors_normal_plant():
     result = agent.investigate({})
 
     assert result["action"] == "monitor"
-    assert len(alerts.messages) == 0
-
+    assert len(alerts.messages) == 1
+    assert "MONITOR" in alerts.messages[0]
 
 def test_agent_sends_stress_alert():
     detector = FakeDetector("possible drought stress", 0.95)
@@ -95,4 +95,5 @@ def test_agent_handles_low_confidence():
     result = agent.investigate({})
 
     assert result["action"] == "uncertain"
-    assert len(alerts.messages) == 0
+    assert len(alerts.messages) == 1
+    assert "UNCERTAIN" in alerts.messages[0]

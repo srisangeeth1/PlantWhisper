@@ -44,7 +44,15 @@ class PlantWhisperAgent:
 
         self.history.append(result)
 
-        if action == "alert":
-            self.alert_system.send_alert(message)
+        notification = (
+            "PlantWhisper Monitoring Update\n\n"
+            f"Prediction: {stress}\n"
+            f"Confidence: {round(confidence * 100, 1)}%\n"
+            f"Action: {action.upper()}\n"
+            f"Result: {message}\n\n"
+            "Note: Experimental demo model. Please verify manually."
+        )
+
+        self.alert_system.send_alert(notification)
 
         return result
