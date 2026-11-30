@@ -1,3 +1,4 @@
+import json
 import numpy as np
 import matplotlib.pyplot as plt
 import streamlit as st
@@ -620,6 +621,134 @@ status_col2.success("Audio Analysis: Ready")
 
 status_col3.info("ML Model: Demo Mode")
 
+
+# ---------------------------------
+# AUTONOMOUS MONITORING - LIVE DATA
+# ---------------------------------
+
+st.divider()
+st.subheader("🌱 Autonomous Monitoring - Live Data")
+
+reports_dir = "agent_workspace/reports"
+report_files = sorted(
+    [
+        f for f in os.listdir(reports_dir)
+        if f.endswith("_report.json")
+    ],
+    reverse=True
+) if os.path.exists(reports_dir) else []
+
+monitoring_records = []
+
+for report_file in report_files:
+
+    report_path = os.path.join(reports_dir, report_file)
+
+    try:
+        with open(report_path, "r", encoding="utf-8") as file:
+            report = json.load(file)
+
+        features = report.get("features", {})
+        decision = report.get("agent_decision", {})
+
+        monitoring_records.append({
+            "Timestamp": report.get("timestamp"),
+            "Recording": report.get("filename"),
+            "Prediction": decision.get("prediction", "Unknown"),
+            "Confidence": decision.get("confidence", 0),
+            "Action": decision.get("action", "Unknown"),
+            "RMS": features.get("rms", 0),
+            "Peak Amplitude": features.get("peak_amplitude", 0),
+            "Low Band": features.get("low_band_energy", 0),
+            "Mid Band": features.get("mid_band_energy", 0),
+            "Ultrasonic Band": features.get(
+                "ultrasonic_band_energy", 0
+            )
+        })
+
+    except (OSError, json.JSONDecodeError, TypeError):
+        continue
+
+if monitoring_records:
+
+    live_data = pd.DataFrame(monitoring_records)
+
+    live_data["Timestamp"] = pd.to_datetime(
+        live_data["Timestamp"], utc=True
+    ).dt.tz_convert("Asia/Kolkata")
+
+    live_data = live_data.sort_values("Timestamp")
+
+    latest = live_data.iloc[-1]
+
+    st.success("Autonomous monitoring reports loaded")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Total Auto Recordings",
+        len(live_data)
+    )
+
+    col2.metric(
+        "Latest Prediction",
+        str(latest["Prediction"]).title()
+    )
+
+    col3.metric(
+        "Model Confidence",
+        f"{latest['Confidence'] * 100:.2f}%"
+    )
+
+    col4.metric(
+        "Latest RMS",
+        f"{latest['RMS']:.6f}"
+    )
+
+    st.markdown("### 🎧 Latest Recording Details")
+
+    st.write("**File:**", latest["Recording"])
+    st.write("**Time:**", latest["Timestamp"].strftime(
+        "%d %b %Y, %I:%M:%S %p"
+    ))
+    st.write("**Action:**", str(latest["Action"]).upper())
+
+    st.markdown("### 📊 Hourly Audio Feature Trends")
+
+    chart_data = live_data.set_index("Timestamp")
+
+    st.line_chart(
+        chart_data[["RMS", "Peak Amplitude"]]
+    )
+
+    st.markdown("### 🔬 Frequency Band Analysis")
+
+    st.line_chart(
+        chart_data[
+            ["Low Band", "Mid Band", "Ultrasonic Band"]
+        ]
+    )
+
+    st.markdown("### 📋 Monitoring History")
+
+    st.dataframe(
+        live_data.sort_values(
+            "Timestamp", ascending=False
+        ),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption(
+        "Experimental monitoring using a model trained on "
+        "synthetic data. Not a validated plant diagnosis."
+    )
+
+    if st.button("🔄 Refresh Monitoring Data"):
+        st.rerun()
+
+else:
+    st.info("No autonomous monitoring reports available yet.")
 
 # Quick Project Statistics
 
