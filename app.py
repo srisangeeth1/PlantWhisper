@@ -1649,6 +1649,7 @@ if os.path.exists(dashboard_file):
 else:
     st.info("No experiment dataset found.")
 
+
 st.header("2. Upload a Plant Audio Recording")
 
 uploaded_file = st.file_uploader(
@@ -1656,6 +1657,7 @@ uploaded_file = st.file_uploader(
     type=["wav"],
     help="Select a WAV audio file from your device."
 )
+
 if uploaded_file is not None:
 
     try:
@@ -1690,215 +1692,279 @@ if uploaded_file is not None:
 
         for result in quality_results:
             st.write("•", result)
-            st.subheader("📈 Audio Waveform")
 
-            time_axis = np.arange(len(audio)) / sample_rate
+        # AUDIO WAVEFORM
+        st.subheader("📈 Audio Waveform")
 
-            fig, ax = plt.subplots(figsize=(10, 3))
+        time_axis = np.arange(len(audio)) / sample_rate
 
-            ax.plot(time_axis, audio)
+        fig, ax = plt.subplots(figsize=(10, 3))
+        ax.plot(time_axis, audio)
 
-            ax.set_xlabel("Time (seconds)")
-            ax.set_ylabel("Amplitude")
-            ax.set_title("Plant Audio Signal")
+        ax.set_xlabel("Time (seconds)")
+        ax.set_ylabel("Amplitude")
+        ax.set_title("Plant Audio Signal")
 
-            st.pyplot(fig)
+        st.pyplot(fig)
+        plt.close(fig)
 
-            plt.close(fig)
-            st.subheader("🎯 Audio Recording Quality Score")
+        # AUDIO RECORDING QUALITY SCORE
+        rms_value = np.sqrt(np.mean(audio ** 2))
+        quality_score = 100
 
-            st.metric(
-                "Recording Quality",
-                f"{quality_score}/100"
+        if rms_value < 0.001:
+            quality_score -= 40
+        elif rms_value < 0.01:
+            quality_score -= 20
+
+        if duration < 5:
+            quality_score -= 20
+
+        if sample_rate < 40000:
+            quality_score -= 20
+
+        quality_score = max(0, quality_score)
+
+        st.subheader("🎯 Audio Recording Quality Score")
+
+        st.metric(
+            "Recording Quality",
+            f"{quality_score}/100"
+        )
+
+        st.progress(quality_score / 100)
+
+        if quality_score >= 80:
+            st.success("Good recording quality")
+        elif quality_score >= 50:
+            st.warning("Moderate recording quality")
+        else:
+            st.error("Poor recording quality")
+
+        # AUDIO SIGNAL METRICS
+        frequencies = np.fft.rfftfreq(
+            len(audio),
+            d=1 / sample_rate
+        )
+
+        spectrum = np.abs(np.fft.rfft(audio))
+                # AUDIO SPECTROGRAM
+        st.subheader("🌈 Audio Spectrogram")
+
+        from scipy.signal import spectrogram
+
+        spec_frequencies, times, power = spectrogram(
+            audio,
+            fs=sample_rate
+        )
+
+        fig, ax = plt.subplots(figsize=(10, 4))
+
+        image = ax.pcolormesh(
+            times,
+            spec_frequencies,
+            10 * np.log10(power + 1e-12),
+            shading="auto"
+        )
+
+        ax.set_xlabel("Time (seconds)")
+        ax.set_ylabel("Frequency (Hz)")
+        ax.set_title("Plant Audio Spectrogram")
+
+        fig.colorbar(image, ax=ax, label="Power (dB)")
+        st.pyplot(fig)
+        plt.close(fig)
+
+        # FREQUENCY SPECTRUM
+        st.subheader("📈 Frequency Spectrum")
+
+        fig, ax = plt.subplots(figsize=(10, 3))
+
+        ax.plot(frequencies, spectrum)
+
+        ax.set_xlabel("Frequency (Hz)")
+        ax.set_ylabel("Magnitude")
+        ax.set_title("Audio Frequency Spectrum")
+        ax.set_xlim(0, sample_rate / 2)
+
+        st.pyplot(fig)
+        plt.close(fig)
+
+        st.subheader("📡 Audio Signal Metrics")
+
+        dominant_frequency = frequencies[
+            np.argmax(spectrum)
+        ]
+
+        spectral_centroid = (
+            np.sum(frequencies * spectrum)
+            / (np.sum(spectrum) + 1e-12)
+        )
+
+        maximum_amplitude = np.max(np.abs(audio))
+
+        zero_crossing_rate = np.mean(
+            np.abs(np.diff(np.sign(audio)))
+        ) / 2
+
+        cumulative_spectrum = np.cumsum(spectrum)
+
+        rolloff_threshold = 0.85 * cumulative_spectrum[-1]
+
+        spectral_rolloff = frequencies[
+            np.searchsorted(
+                cumulative_spectrum,
+                rolloff_threshold
             )
+        ]
 
-            st.progress(quality_score / 100)
+        spectral_flatness = (
+            np.exp(np.mean(np.log(spectrum + 1e-12)))
+            / (np.mean(spectrum) + 1e-12)
+        )
 
-            if quality_score >= 80:
-                st.success("Good recording quality")
+        crest_factor = maximum_amplitude / (rms_value + 1e-12)
 
-            elif quality_score >= 50:
-                st.warning("Moderate recording quality")
+        col1, col2, col3 = st.columns(3)
 
-            else:
-                st.error("Poor recording quality")
-            st.subheader("📡 Audio Signal Metrics")
+        col1.metric(
+            "Dominant Frequency",
+            f"{dominant_frequency:.2f} Hz"
+        )
 
-            dominant_frequency = frequencies[
-                np.argmax(spectrum)
-            ]
+        col2.metric(
+            "Spectral Centroid",
+            f"{spectral_centroid:.2f} Hz"
+        )
 
-            spectral_centroid = (
-                np.sum(frequencies * spectrum)
-                / (np.sum(spectrum) + 1e-12)
-            )
+        col3.metric(
+            "Maximum Amplitude",
+            f"{maximum_amplitude:.4f}"
+        )
 
-            maximum_amplitude = np.max(np.abs(audio))
-            zero_crossing_rate = np.mean(
-                np.abs(np.diff(np.sign(audio)))
-            ) / 2
-            cumulative_spectrum = np.cumsum(spectrum)
+        st.metric(
+            "Zero Crossing Rate",
+            f"{zero_crossing_rate:.4f}"
+        )
 
-            rolloff_threshold = 0.85 * cumulative_spectrum[-1]
+        st.metric(
+            "Spectral Rolloff (85%)",
+            f"{spectral_rolloff:.2f} Hz"
+        )
 
-            spectral_rolloff = frequencies[
-                np.searchsorted(
-                    cumulative_spectrum,
-                    rolloff_threshold
-                )
-            ]
-            spectral_flatness = (
-                np.exp(np.mean(np.log(spectrum + 1e-12)))
-                / (np.mean(spectrum) + 1e-12)
-            )
-            crest_factor = maximum_amplitude / (rms_value + 1e-12)
-                        # Audio Recording Quality Score
+        st.metric(
+            "Spectral Flatness",
+            f"{spectral_flatness:.6f}"
+        )
 
-            quality_score = 100
+        st.metric(
+            "Crest Factor",
+            f"{crest_factor:.2f}"
+        )
 
-            rms_value = np.sqrt(np.mean(audio ** 2))
-
-            if rms_value < 0.001:
-                quality_score -= 40
-            elif rms_value < 0.01:
-                quality_score -= 20
-
-            if duration < 5:
-                quality_score -= 20
-
-            if sample_rate < 40000:
-                quality_score -= 20
-
-            quality_score = max(0, quality_score)
-
-            col1, col2, col3 = st.columns(3)
-
-            col1.metric(
+        # ADVANCED METRICS CSV
+        advanced_metrics = pd.DataFrame({
+            "Metric": [
                 "Dominant Frequency",
-                f"{dominant_frequency:.2f} Hz"
-            )
-
-            col2.metric(
                 "Spectral Centroid",
-                f"{spectral_centroid:.2f} Hz"
-            )
-
-            col3.metric(
-                "Maximum Amplitude",
-                f"{maximum_amplitude:.4f}"
-            )
-            st.metric(
                 "Zero Crossing Rate",
-                f"{zero_crossing_rate:.4f}"
-            )
-            st.metric(
-                "Spectral Rolloff (85%)",
-                f"{spectral_rolloff:.2f} Hz"
-            )
-            st.metric(
+                "Spectral Rolloff",
                 "Spectral Flatness",
-                f"{spectral_flatness:.6f}"
-            )
-            st.metric(
                 "Crest Factor",
-                f"{crest_factor:.2f}"
-            )
-            advanced_metrics = pd.DataFrame({
-                "Metric": [
-                    "Dominant Frequency",
-                    "Spectral Centroid",
-                    "Zero Crossing Rate",
-                    "Spectral Rolloff",
-                    "Spectral Flatness",
-                    "Crest Factor",
-                    "Maximum Amplitude",
-                    "Audio Quality Score"
-                ],
-                "Value": [
-                    dominant_frequency,
-                    spectral_centroid,
-                    zero_crossing_rate,
-                    spectral_rolloff,
-                    spectral_flatness,
-                    crest_factor,
-                    maximum_amplitude,
-                    quality_score
-                ]
-            })
+                "Maximum Amplitude",
+                "Audio Quality Score"
+            ],
+            "Value": [
+                dominant_frequency,
+                spectral_centroid,
+                zero_crossing_rate,
+                spectral_rolloff,
+                spectral_flatness,
+                crest_factor,
+                maximum_amplitude,
+                quality_score
+            ]
+        })
 
-            st.download_button(
-                "📥 Download Advanced Metrics CSV",
-                data=advanced_metrics.to_csv(index=False),
-                file_name="plantwhisper_advanced_metrics.csv",
-                mime="text/csv"
-            )
-            st.subheader("📡 Frequency Band Energy Analysis")
+        st.download_button(
+            "📥 Download Advanced Metrics CSV",
+            data=advanced_metrics.to_csv(index=False),
+            file_name="plantwhisper_advanced_metrics.csv",
+            mime="text/csv",
+            key="advanced_metrics_download"
+        )
 
-            band_ranges = {
-                "Low (0–1 kHz)": (0, 1000),
-                "Mid (1–8 kHz)": (1000, 8000),
-                "High (8–20 kHz)": (8000, 20000),
-                "Above 20 kHz": (20000, sample_rate / 2)
-            }
+        # FREQUENCY BAND ENERGY ANALYSIS
+        st.subheader("📡 Frequency Band Energy Analysis")
 
-            band_energy = {}
+        band_ranges = {
+            "Low (0–1 kHz)": (0, 1000),
+            "Mid (1–8 kHz)": (1000, 8000),
+            "High (8–20 kHz)": (8000, 20000),
+            "Above 20 kHz": (20000, sample_rate / 2)
+        }
 
-            for band, (lower, upper) in band_ranges.items():
+        band_energy = {}
 
-                mask = (
-                    (frequencies >= lower)
-                    & (frequencies < upper)
-                )
+        for band, (lower, upper) in band_ranges.items():
 
-                band_energy[band] = float(
-                    np.sum(spectrum[mask] ** 2)
-                )
-
-            energy_data = pd.DataFrame(
-                {
-                    "Frequency Band": list(band_energy.keys()),
-                    "Energy": list(band_energy.values())
-                }
-            ).set_index("Frequency Band")
-
-            st.bar_chart(energy_data)
-
-            st.caption(
-                "Frequency measurements are limited by the recording "
-                "sample rate and microphone capability. This chart "
-                "does not identify plant stress."
-            )
-            st.subheader("🤖 Automated Audio Analysis Summary")
-
-            st.write("**Recording Summary**")
-
-            st.write(
-                f"- Recording duration: {duration:.2f} seconds"
+            mask = (
+                (frequencies >= lower)
+                & (frequencies < upper)
             )
 
-            st.write(
-                f"- Dominant frequency: {dominant_frequency:.2f} Hz"
+            band_energy[band] = float(
+                np.sum(spectrum[mask] ** 2)
             )
 
-            st.write(
-                f"- Spectral centroid: {spectral_centroid:.2f} Hz"
-            )
+        energy_data = pd.DataFrame({
+            "Frequency Band": list(band_energy.keys()),
+            "Energy": list(band_energy.values())
+        }).set_index("Frequency Band")
 
-            st.write(
-                f"- Maximum amplitude: {maximum_amplitude:.4f}"
-            )
+        st.bar_chart(energy_data)
 
-            st.info(
-                "This summary describes the recorded audio signal only. "
-                "It does not diagnose plant health or confirm plant stress."
-            )
-            report = f"""
-            Recording Quality Score: {quality_score}/100
-            Zero Crossing Rate: {zero_crossing_rate:.6f}
+        st.caption(
+            "Frequency measurements are limited by the recording "
+            "sample rate and microphone capability. This chart "
+            "does not identify plant stress."
+        )
+
+        # AUTOMATED AUDIO ANALYSIS SUMMARY
+        st.subheader("🤖 Automated Audio Analysis Summary")
+
+        st.write("**Recording Summary**")
+
+        st.write(
+            f"- Recording duration: {duration:.2f} seconds"
+        )
+
+        st.write(
+            f"- Dominant frequency: {dominant_frequency:.2f} Hz"
+        )
+
+        st.write(
+            f"- Spectral centroid: {spectral_centroid:.2f} Hz"
+        )
+
+        st.write(
+            f"- Maximum amplitude: {maximum_amplitude:.4f}"
+        )
+
+        st.info(
+            "This summary describes the recorded audio signal only. "
+            "It does not diagnose plant health or confirm plant stress."
+        )
+
+        # AUDIO ANALYSIS REPORT
+        report = f"""
+PLANTWHISPER - AUDIO ANALYSIS REPORT
+
+Recording Quality Score: {quality_score}/100
+Zero Crossing Rate: {zero_crossing_rate:.6f}
 Spectral Rolloff: {spectral_rolloff:.2f} Hz
 Spectral Flatness: {spectral_flatness:.6f}
 Crest Factor: {crest_factor:.2f}
-PLANTWHISPER - AUDIO ANALYSIS REPORT
 
 Recording Duration: {duration:.2f} seconds
 Sample Rate: {sample_rate} Hz
@@ -1907,110 +1973,12 @@ Dominant Frequency: {dominant_frequency:.2f} Hz
 Spectral Centroid: {spectral_centroid:.2f} Hz
 Maximum Amplitude: {maximum_amplitude:.4f}
 
-Audio RMS: {np.sqrt(np.mean(audio ** 2)):.6f}
-
-NOTE:
-This report contains audio measurements only.
-It does not confirm plant health or plant stress.
+Audio RMS: {rms_value:.6f}
 """
-
-            st.download_button(
-                label="📄 Download Audio Analysis Report",
-                data=report,
-                file_name="plantwhisper_audio_report.txt",
-                mime="text/plain"
-            )
-            st.subheader("🏆 Top 5 Dominant Frequencies")
-
-            top_indices = np.argsort(spectrum)[-5:][::-1]
-
-            peak_data = pd.DataFrame({
-                "Rank": range(1, 6),
-                "Frequency (Hz)": frequencies[top_indices],
-                "Magnitude": spectrum[top_indices]
-            })
-
-            st.dataframe(
-                peak_data,
-                use_container_width=True,
-                hide_index=True
-            )
-            st.download_button(
-                label="📥 Download Frequency Data CSV",
-                data=peak_data.to_csv(index=False),
-                file_name="plantwhisper_frequency_peaks.csv",
-                mime="text/csv"
-            )
-            st.subheader("🌈 Audio Spectrogram")
-
-            spec_frequencies, times, power = spectrogram(
-                audio,
-                sample_rate
-            )
-
-            fig, ax = plt.subplots(figsize=(10, 4))
-
-            image = ax.pcolormesh(
-                times,
-                spec_frequencies,
-                10 * np.log10(power + 1e-12),
-                shading="auto"
-            )
-
-            ax.set_xlabel("Time (seconds)")
-            ax.set_ylabel("Frequency (Hz)")
-            ax.set_title("Plant Audio Spectrogram")
-
-            fig.colorbar(image, ax=ax, label="Power (dB)")
-
-            st.pyplot(fig)
-
-            plt.close(fig)
-            st.subheader("📊 Frequency Spectrum")
-
-            frequencies = np.fft.rfftfreq(
-                len(audio),
-                d=1 / sample_rate
-            )
-
-            spectrum = np.abs(np.fft.rfft(audio))
-
-            fig, ax = plt.subplots(figsize=(10, 3))
-
-            ax.plot(frequencies, spectrum)
-
-            ax.set_xlabel("Frequency (Hz)")
-            ax.set_ylabel("Magnitude")
-            ax.set_title("Audio Frequency Spectrum")
-
-            ax.set_xlim(0, sample_rate / 2)
-
-            st.pyplot(fig)
-
-            plt.close(fig)
-        st.subheader("Extracted Audio Features")
-
-        for feature_name, value in features.items():
-            st.write(f"**{feature_name}:** {value:.6f}")
-
-        if sample_rate / 2 < 20000:
-            st.warning(
-                "This recording cannot capture the full ultrasonic "
-                "range above 20 kHz because of its sample rate."
-            )
-        else:
-            st.success(
-                "The sample rate can represent frequencies above 20 kHz, "
-                "subject to microphone capability."
-            )
-
-        st.caption(
-            "Audio features describe the uploaded recording only. "
-            "They do not establish plant health or diagnose plant stress."
-        )
 
     except Exception as error:
         st.error(f"Could not process this audio file: {error}")
+
 
 
 # ---------------------------------
@@ -2274,7 +2242,9 @@ if os.path.exists(csv_path):
         "Download Dataset CSV",
         data=dataset.to_csv(index=False),
         file_name="plant_experiments.csv",
-        mime="text/csv"
+        mime="text/csv",
+        key="experiment_dataset_download"
+
     )
 
 else:
