@@ -1740,6 +1740,61 @@ if uploaded_file is not None:
             st.warning("Moderate recording quality")
         else:
             st.error("Poor recording quality")
+        # AUTOMATIC PLANT AUDIO PREDICTION
+        st.divider()
+        st.subheader("🌱 Automatic Plant Health Analysis")
+
+        if sample_rate < 40000 or duration < 5 or quality_score < 50:
+
+            st.warning(
+                "Uncertain: Recording quality is insufficient "
+                "for experimental classification. Please record again."
+            )
+
+        else:
+            prediction_result = st.session_state.detector.predict(features)
+
+            prediction = prediction_result["prediction"]
+            confidence = prediction_result["confidence"]
+
+            if confidence < 0.70:
+                st.warning("Plant condition: Uncertain")
+                st.write(
+                    "The model could not confidently identify an audio pattern."
+                )
+
+            elif prediction == "normal":
+                st.success("🌿 Normal-like plant audio pattern detected")
+                st.write(
+                    "The demo model detected a pattern associated with "
+                    "its normal-plant training examples."
+                )
+
+            elif prediction == "possible_drought_stress":
+                st.warning("Possible drought-stress audio pattern")
+                st.write(
+                    "The demo model detected a pattern associated with "
+                    "its drought-stress training examples."
+                )
+
+            elif prediction == "possible_damage":
+                st.error("Possible plant-damage audio pattern")
+                st.write(
+                    "The demo model detected a pattern associated with "
+                    "its plant-damage training examples."
+                )
+
+            st.metric(
+                "Experimental Model Confidence",
+                f"{confidence * 100:.2f}%"
+            )
+
+        st.caption(
+            "Experimental demonstration only. The model uses synthetic "
+            "training data and cannot scientifically confirm plant health."
+        )
+
+        st.divider()
 
         # AUDIO SIGNAL METRICS
         frequencies = np.fft.rfftfreq(
