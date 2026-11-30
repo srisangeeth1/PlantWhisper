@@ -2017,6 +2017,77 @@ It does not confirm plant health or plant stress.
 # SECTION 3: PROJECT STATUS
 # ---------------------------------
 
+
+# ---------------------------------
+# PLANTWHISPER DASHBOARD SUMMARY
+# ---------------------------------
+
+st.divider()
+
+st.header("PlantWhisper Monitoring Dashboard")
+
+csv_path = "data/plant_experiments.csv"
+
+if os.path.exists(csv_path):
+
+    dashboard_summary = pd.read_csv(csv_path)
+
+    if not dashboard_summary.empty:
+
+        total_recordings = len(dashboard_summary)
+
+        healthy_count = (
+            dashboard_summary["condition"]
+            .eq("Healthy")
+            .sum()
+        )
+
+        possible_stress_count = (
+            dashboard_summary["condition"]
+            .eq("Possible stress")
+            .sum()
+        )
+
+        unknown_count = (
+            dashboard_summary["condition"]
+            .eq("Unknown")
+            .sum()
+        )
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Total Recordings",
+            total_recordings
+        )
+
+        col2.metric(
+            "Healthy Labels",
+            int(healthy_count)
+        )
+
+        col3.metric(
+            "Possible Stress Labels",
+            int(possible_stress_count)
+        )
+
+        col4.metric(
+            "Unknown Labels",
+            int(unknown_count)
+        )
+
+        st.caption(
+            "These are manually recorded experiment labels, "
+            "not validated AI plant-health diagnoses."
+        )
+
+    else:
+        st.info("No monitoring records available yet.")
+
+else:
+    st.info("Upload and save a recording to view dashboard statistics.")
+
+
 st.divider()
 
 st.header("3. Project Status")
