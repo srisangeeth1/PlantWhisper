@@ -330,12 +330,18 @@ if selected_page != "🏠 Dashboard":
         with col2:
             st.markdown("### 👨‍💻 Tharun K R")
             st.info("Team Member")
-            st.caption("Audio Processing & Testing")
+            st.caption("Audio Processing & Signal Analysis")
 
         with col3:
             st.markdown("### 👨‍💻 Shree Vishnu P")
             st.info("Team Member")
-            st.caption("ML Model Testing & Research")
+            st.caption("Machine Learning & Classification")
+
+        with col4:
+            st.markdown("### 👨‍💻 Sanjay Y")
+            st.info("Team Member")
+            st.caption("Research & Documentation")
+         
 
         st.divider()
 
@@ -628,6 +634,7 @@ status_col3.info("ML Model: Demo Mode")
 
 st.divider()
 st.subheader("🌱 Autonomous Monitoring - Live Data")
+
 
 reports_dir = "agent_workspace/reports"
 report_files = sorted(
