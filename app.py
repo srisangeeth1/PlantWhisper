@@ -323,22 +323,22 @@ if selected_page != "🏠 Dashboard":
         col1, col2, col3, col4 = st.columns([1.3, 1, 1, 1])
 
         with col1:
-            st.markdown("### 👨‍💻 Sri Sangeeth V S")
+            st.markdown("#### 👨‍💻 Sri Sangeeth V S")
             st.success("Team Lead")
             st.caption("Project Integration & Dashboard Development")
 
         with col2:
-            st.markdown("### 👨‍💻 Tharun K R")
+            st.markdown("#### 👨‍💻 Tharun K R")
             st.info("Team Member")
             st.caption("Audio Processing & Signal Analysis")
 
         with col3:
-            st.markdown("### 👨‍💻 Shree Vishnu P")
+            st.markdown("#### 👨‍💻 Shree Vishnu P")
             st.info("Team Member")
             st.caption("Machine Learning & Classification")
 
         with col4:
-            st.markdown("### 👨‍💻 Sanjay Y")
+            st.markdown("#### 👨‍💻 Sanjay Y")
             st.info("Team Member")
             st.caption("Research & Documentation")
          
