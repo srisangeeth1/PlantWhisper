@@ -1939,66 +1939,18 @@ if st.session_state.pop("scroll_to_top", False):
                     behavior: "instant"
                 });
 
-                let element = anchor.parentElement;
-
-                while (
-                    element &&
-                    element !== parentDocument.body
-                ) {
-
-                    const style = parentWindow.getComputedStyle(
-                        element
-                    );
-
-                    const isScrollable =
-                        /(auto|scroll)/.test(style.overflowY) &&
-                        element.scrollHeight > element.clientHeight;
-
-                    if (isScrollable) {
-
-                        element.scrollTo({
-                            top: 0,
-                            left: 0,
-                            behavior: "instant"
-                        });
-                    }
-
-                    element = element.parentElement;
-                }
             }
-
-            if (parentDocument.scrollingElement) {
-
-                parentDocument.scrollingElement.scrollTo({
-                    top: 0,
-                    left: 0,
-                    behavior: "instant"
-                });
-            }
-
-            parentWindow.scrollTo({
-                top: 0,
-                left: 0,
-                behavior: "instant"
-            });
         }
 
-        let attempts = 0;
-
-        const scrollInterval = setInterval(() => {
+        requestAnimationFrame(() => {
 
             scrollPlantWhisperToTop();
 
-            attempts += 1;
+            setTimeout(() => {
+                scrollPlantWhisperToTop();
+            }, 150);
 
-            if (attempts >= 25) {
-
-                clearInterval(scrollInterval);
-            }
-
-        }, 100);
-
-        scrollPlantWhisperToTop();
+        });
 
         </script>
         """,
