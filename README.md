@@ -1,89 +1,80 @@
-PlantWhisper 🌱🔊
-An Experimental Autonomous Plant Audio Monitoring Agent
-PlantWhisper is an experimental software project that explores how audio signals can be used to monitor possible plant stress patterns.
-It combines audio processing, an experimental machine learning model, and an autonomous monitoring workflow to analyse incoming WAV recordings and generate reports automatically.
-🚀 Key Features
+🌱 PlantWhisper
+Listen to Plants. Understand Their Needs.
+PlantWhisper is an AI-powered plant audio monitoring prototype that explores the use of acoustic signals, audio processing and machine learning to analyse possible changes in plant conditions.
+🚀 Project Overview
+PlantWhisper aims to provide a non-invasive approach to plant monitoring by analysing recorded audio and identifying acoustic patterns using machine learning.
+❗ Problem Statement
+Traditional plant monitoring often depends on visual inspection and physical sensors. Some changes in plant conditions may not be immediately visible.
+PlantWhisper explores audio-based monitoring as an additional approach to understanding plant conditions.
+💡 Our Solution
+The system follows an automated analysis workflow:
 
-Audio recording analysis using Python.
-Audio feature extraction, including RMS, peak amplitude, and frequency-band energy.
-Experimental machine learning classification.
-Autonomous monitoring of an incoming recordings folder.
-Optional automatic microphone recording using a laptop microphone.
-Automatic validation and rejection of invalid recordings.
-Automatic JSON report generation.
-Audit logging of agent actions.
-Safe shutdown using a STOP file.
-Duplicate filename protection.
-Streamlit dashboard for visualising project results.
+Audio recording and validation.
+Audio preprocessing.
+Acoustic feature extraction.
+Machine learning-based classification.
+Results displayed through an interactive dashboard.
 
-🤖 Autonomous Agent Workflow
-
-Monitors the incoming folder for new WAV recordings.
-Waits until a recording has finished being written.
-Validates the file and checks its size.
-Extracts audio features.
-Runs the experimental plant-stress classifier.
-Decides whether to monitor, alert, or mark the result uncertain.
-Saves a structured JSON report.
-Moves processed or rejected recordings into separate folders.
-Records actions in an audit log.
-
-🛠️ Technology Stack
+🧠 Technologies Used
 
 Python
 Streamlit
 NumPy
-SciPy
-SoundFile
+Audio Signal Processing
 Scikit-learn
-Matplotlib
-SoundDevice
-Pytest
+Random Forest Classifier
+Data Visualisation
 
-▶️ Run the Dashboard
-streamlit run app.py
+📊 Current Prototype Features
 
-▶️ Run the Autonomous Agent
-python autonomous_runner.py
+Audio input and validation.
+Acoustic feature extraction.
+Machine learning classification.
+Interactive Streamlit dashboard.
+Experiment history.
+Analytics and reports.
+Telegram notification integration testing.
 
-Place WAV recordings in:
-agent_workspace/incoming/
-
-The agent automatically processes eligible recordings.
-To stop safely, create an empty file named STOP inside agent_workspace/.
-🎙️ Automatic Microphone Monitoring
-PlantWhisper also includes an experimental microphone monitoring service.
-Run:
-python microphone_monitor.py
-
-The service:
-
-Records 10 seconds of audio using the configured laptop microphone.
-Saves recordings in the incoming folder.
-Runs the autonomous processing agent.
-Repeats recording at one-hour intervals.
-
-Keep the laptop microphone close to the plant for meaningful plant-related recordings. The laptop must remain powered on while monitoring.
-Press Ctrl + C to stop the monitoring service safely.
-🧪 Run Tests
-python -m pytest -v
-
-⚠️ Scientific Limitations
-PlantWhisper is an experimental demonstration, not a validated agricultural diagnostic system.
-
-The current classifier uses synthetic training data.
-Model predictions are not validated plant diagnoses.
-Audio features alone cannot confirm plant health or disease.
-A standard laptop microphone is not designed to reliably capture ultrasonic plant emissions.
-The current system does not use dedicated plant sensors.
-Telegram notifications require bot configuration. SMS notifications are not currently implemented.
-Results should not be used as a substitute for expert agricultural assessment.
-
+🏗️ Project Architecture
+Audio Input → Audio Processing → Feature Extraction → ML Classification → Dashboard → Reports
 👥 Team HackBuddies
 
-Sri Sangeeth V S — Team Lead, Project Integration & Dashboard Development
-Tharun K R — Audio Processing & Testing
-Shree Vishnu P — ML Model Testing & Research
 
-📌 Project Status
-Experimental software prototype featuring an autonomous audio-processing workflow, optional microphone monitoring, structured reports, audit logging, and automated tests.
+
+Member
+Responsibility
+
+
+
+
+Sri Sangeeth V S
+Team Lead – Project Integration & Dashboard Development
+
+
+Tarun K R
+Audio Processing & Signal Analysis
+
+
+Sri Vishnu P
+Machine Learning & Classification
+
+
+Sanjay Y
+Research & Documentation
+
+
+
+🔮 Future Scope
+
+Dedicated plant audio-monitoring hardware.
+Automated long-duration recording.
+Improved machine learning models.
+Mobile application.
+Real-world field validation.
+Potential subscription-based monitoring platform.
+
+⚠️ Project Status
+PlantWhisper is currently an experimental prototype. Reliable plant-stress detection and ultrasonic monitoring performance require further dataset development and real-world validation.
+📌 Repository
+GitHub: https://github.com/srisangeeth1/PlantWhisper
+Developed by Team HackBuddies 🌱
