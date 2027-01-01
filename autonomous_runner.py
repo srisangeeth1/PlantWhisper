@@ -7,8 +7,8 @@ analyses them and saves reports and audit records.
 """
 
 import json
-import time
 import shutil
+import time
 
 from pathlib import Path
 from datetime import datetime, timezone
@@ -30,6 +30,8 @@ REJECTED = WORKSPACE / "rejected"
 REPORTS = WORKSPACE / "reports"
 AUDIT = WORKSPACE / "audit"
 
+MAX_FILE_SIZE = 100 * 1024 * 1024
+
 
 # CREATE REQUIRED DIRECTORIES
 
@@ -42,7 +44,6 @@ for folder in [INCOMING, PROCESSED, REJECTED, REPORTS, AUDIT]:
 class PlantWhisperRunner:
 
     def __init__(self):
-
         self.detector = PlantStressDetector()
         self.detector.train_demo_model()
 
@@ -56,7 +57,6 @@ class PlantWhisperRunner:
         self.running = False
 
     def log_event(self, event, details):
-
         record = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "event": event,
@@ -68,49 +68,74 @@ class PlantWhisperRunner:
         with log_file.open("a", encoding="utf-8") as file:
             file.write(json.dumps(record) + "\n")
 
+    def move_to_folder(self, audio_path, target_folder):
+        """Move a recording without overwriting an existing file."""
+
+        destination = target_folder / audio_path.name
+
+        if destination.exists():
+            timestamp = datetime.now(timezone.utc).strftime(
+                "%Y%m%d_%H%M%S_%f"
+            )
+
+            destination = target_folder / (
+                f"{audio_path.stem}_{timestamp}{audio_path.suffix}"
+            )
+
+        shutil.move(str(audio_path), str(destination))
+
+        return destination
+
     def process_recording(self, audio_path):
+
         audio_path = Path(audio_path)
+
+        # Validate the recording path.
         try:
             audio_path = audio_path.resolve()
             incoming_dir = INCOMING.resolve()
 
             if not audio_path.is_relative_to(incoming_dir):
-                raise ValueError("Access denied: file is outside incoming folder")
+                raise ValueError(
+                    "Access denied: file is outside incoming folder"
+                )
 
         except (OSError, ValueError) as error:
             print(f"Rejected unsafe path: {error}")
             return None
-        if audio_path.stat().st_size > 100 * 1024 * 1024:
-            self.log_event(
-                "recording_rejected",
-                {
-                    "filename": audio_path.name,
-                    "reason": "File exceeds 100 MB limit"
-                }
-            )
 
-            destination = REJECTED / audio_path.name
-
-            if destination.exists():
-                timestamp = datetime.now(timezone.utc).strftime(
-                    "%Y%m%d_%H%M%S_%f"
-                )
-                destination = REJECTED / (
-                    f"{audio_path.stem}_{timestamp}{audio_path.suffix}"
-                )
-
-            shutil.move(str(audio_path), str(destination))
         try:
-            # Load and validate audio
+
+            # Validate file size.
+            file_size = audio_path.stat().st_size
+
+            if file_size > MAX_FILE_SIZE:
+
+                self.log_event(
+                    "recording_rejected",
+                    {
+                        "filename": audio_path.name,
+                        "reason": "File exceeds 100 MB limit"
+                    }
+                )
+
+                self.move_to_folder(audio_path, REJECTED)
+
+                print(f"Rejected: {audio_path.name}")
+                print("Reason: File exceeds 100 MB limit")
+
+                return None
+
+            # Load and validate audio.
             audio, sample_rate = load_audio(audio_path)
 
-            # Extract audio features
+            # Extract audio features.
             features = extract_features(audio, sample_rate)
 
-            # Make an agent decision
+            # Make an agent decision.
             result = self.agent.investigate(features)
 
-            # Build report
+            # Build report.
             report = {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "filename": audio_path.name,
@@ -124,27 +149,24 @@ class PlantWhisperRunner:
                 )
             }
 
-            # Save report using a unique filename
-            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
-            report_name = audio_path.stem + "_" + timestamp + "_report.json"
+            # Save report once.
+            timestamp = datetime.now(timezone.utc).strftime(
+                "%Y%m%d_%H%M%S_%f"
+            )
+
+            report_name = (
+                audio_path.stem + "_" + timestamp + "_report.json"
+            )
+
             report_path = REPORTS / report_name
 
             with report_path.open("w", encoding="utf-8") as file:
                 json.dump(report, file, indent=4)
 
-            with report_path.open("w", encoding="utf-8") as file:
-                json.dump(report, file, indent=4)
+            # Move completed recording.
+            self.move_to_folder(audio_path, PROCESSED)
 
-            # Move completed recording
-            # Move completed recording
-            destination = PROCESSED / audio_path.name
-
-            if destination.exists():
-                timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
-                destination = PROCESSED / f"{audio_path.stem}_{timestamp}{audio_path.suffix}"
-
-            shutil.move(str(audio_path), str(destination))
-
+            # Record successful processing.
             self.log_event(
                 "recording_processed",
                 {
@@ -162,6 +184,7 @@ class PlantWhisperRunner:
 
         except Exception as error:
 
+            # Record rejection.
             self.log_event(
                 "recording_rejected",
                 {
@@ -170,18 +193,9 @@ class PlantWhisperRunner:
                 }
             )
 
+            # Move rejected recording if it still exists.
             if audio_path.exists():
-                destination = REJECTED / audio_path.name
-
-                if destination.exists():
-                    timestamp = datetime.now(timezone.utc).strftime(
-                        "%Y%m%d_%H%M%S_%f"
-                    )
-                    destination = REJECTED / (
-                        f"{audio_path.stem}_{timestamp}{audio_path.suffix}"
-                    )
-
-                shutil.move(str(audio_path), str(destination))
+                self.move_to_folder(audio_path, REJECTED)
 
             print(f"Rejected: {audio_path.name}")
             print(f"Reason: {error}")
@@ -196,33 +210,40 @@ class PlantWhisperRunner:
         print("Create a STOP file in agent_workspace to stop safely.\n")
 
         self.running = True
+
         attempted_files = set()
         observed_files = {}
 
         try:
+
             while self.running:
 
-                # Kill switch
+                # Kill switch.
                 if (WORKSPACE / "STOP").exists():
                     print("STOP file detected. Shutting down.")
                     break
 
-                # Find incoming WAV files
+                # Find incoming WAV files.
                 recordings = sorted(
-    path for path in INCOMING.iterdir()
-    if path.is_file() and path.suffix.lower() == ".wav"
-)
+                    path
+                    for path in INCOMING.iterdir()
+                    if path.is_file() and path.suffix.lower() == ".wav"
+                )
 
                 for audio_path in recordings:
 
                     if audio_path.name in attempted_files:
                         continue
 
+                    # Check whether the file has stopped changing.
                     try:
+                        file_stat = audio_path.stat()
+
                         current_state = (
-                            audio_path.stat().st_size,
-                            audio_path.stat().st_mtime_ns
+                            file_stat.st_size,
+                            file_stat.st_mtime_ns
                         )
+
                     except OSError:
                         continue
 
@@ -237,12 +258,13 @@ class PlantWhisperRunner:
 
                     attempted_files.add(audio_path.name)
 
-                    print(f"\nNew recording found: {audio_path.name}")
+                    print(
+                        f"\nNew recording found: {audio_path.name}"
+                    )
 
                     self.process_recording(audio_path)
 
-                time.sleep(2)
-
+                # Check the incoming folder every two seconds.
                 time.sleep(2)
 
         except KeyboardInterrupt:
